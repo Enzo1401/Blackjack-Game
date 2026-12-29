@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entraîneur de blackjack</title>
+<meta name="claude:search" content="Jeu d'entraînement au blackjack en français : on joue à une table fictive ou en exercice rapide, et un coach corrige chaque décision avec l'espérance de gain de chaque choix. Contient le tableau de stratégie de base, les probabilités de sauter et un simulateur de soirée au casino. Table bordeaux, cartes blanches. Blackjack trainer, basic strategy chart.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Yeseva+One&display=swap">
+<style>
+:root{--bg:#5e0f29;--felt:#86193c;--deep:#38071a;--ink:#fff4ec;--soft:#f3c9cf;--hot:#ffdc4d;--T:#fff4ec;--R:#22030f;--D:#ffdc4d;--S:#74d9ea;--A:#ff93ab}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;color-scheme:dark;overflow-x:clip}
+h1,h2,h3{font-family:"Yeseva One",Georgia,serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(22px,4vw,32px)}h2{font-size:clamp(28px,5vw,40px)}h3{font-size:22px}
+p{margin:0;max-width:66ch}
+header{background:var(--deep);padding:12px max(16px,calc(50vw - 604px)) 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+nav{display:flex;margin-top:8px}
+nav a{flex:0 1 auto;padding:11px clamp(9px,3vw,22px);color:var(--soft);text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--hot)}
+main{max-width:1240px;margin:auto;padding:18px 16px 56px}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:0}
+button{cursor:pointer;font-weight:800;padding:8px 16px;background:var(--deep);touch-action:manipulation}
+button:active{transform:scale(.97)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+select,input{background:var(--deep);padding:8px 12px;border:1px solid #a3476a;width:100%}
+.duo{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.duo{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start}}
+.felt{background:radial-gradient(ellipse at 50% 0,#a3244d,var(--felt) 65%);border:10px solid var(--deep);border-radius:26px 26px 90px 90px;padding:14px 12px 22px;position:relative;text-align:center}
+.arc{display:block;width:100%;max-width:560px;margin:-2px auto -6px}
+.arc text{font:400 23px "Yeseva One",Georgia,serif;fill:#f0a9b6}
+.row{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.hand{padding:6px 8px 8px;border-radius:14px;border:2px solid transparent}
+.hand.on{border-color:var(--hot);background:#0002}
+.cards{display:flex;justify-content:center;min-height:calc(var(--w)*1.42);--w:clamp(58px,15vw,84px)}
+.many .cards{--w:clamp(44px,11vw,62px)}
+.card{width:var(--w);height:calc(var(--w)*1.42);flex:none;background:#fff;color:#1d1014;border-radius:8px;position:relative;box-shadow:0 3px 0 #0005;font-weight:800}
+.card+.card{margin-left:calc(var(--w)*-.42)}.duoc .card+.card{margin-left:6px}
+.card.red{color:#cf1230}
+.card b{position:absolute;left:8%;top:3%;font-size:calc(var(--w)*.3);line-height:1.05;text-align:center}
+.card b i{display:block;font-style:normal;font-size:.8em}
+.card span{position:absolute;right:9%;bottom:2%;font-size:calc(var(--w)*.56);line-height:1.1}
+.card.back{background:repeating-linear-gradient(45deg,#22030f 0 5px,#c23a62 5px 10px);border:5px solid #fff}
+.card.in{animation:in .28s cubic-bezier(.2,.8,.3,1) backwards}
+@keyframes in{from{opacity:0;transform:translate(60px,-50px) rotate(9deg)}}
+.lab{font-weight:600;margin:5px 0;font-size:15px}.lab strong{font-size:18px}
+.chip{display:inline-grid;place-items:center;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--c,#22030f);color:#fff;border:5px dashed #fff;font-size:14px;font-weight:800;box-shadow:0 3px 0 #0006}
+.chip[aria-pressed=true]{outline:4px solid var(--hot);outline-offset:2px}
+.hand .chip{width:40px;height:40px;border-width:4px;font-size:13px}
+.res{animation:in .3s backwards;font-weight:800;color:var(--hot)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{min-height:54px;padding:6px;flex:1 1 128px}.acts .chip{flex:none;min-height:0;padding:0}
+.T{background:var(--T);color:#22030f}.R{background:var(--R);color:#fff}.D{background:var(--D);color:#22030f}.S{background:var(--S);color:#22030f}.A{background:var(--A);color:#22030f}
+.go{background:var(--hot);color:#22030f}.acts .wide{flex-basis:100%}
+.bets{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;flex:1 1 100%;margin-bottom:6px}
+.info{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin:0 0 10px;color:var(--soft)}
+.info b{color:var(--ink);font-size:19px}
+.panel{background:var(--deep);border-radius:18px;padding:18px;display:grid;gap:12px}
+.ev{display:grid;grid-template-columns:92px 1fr 76px;gap:8px;align-items:center;font-weight:600}
+.ev.best{color:var(--hot)}.ev em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:16px;background:linear-gradient(90deg,#0000 calc(50% - 1px),#c96f8b 0 calc(50% + 1px),#0000 0),#ffffff14;position:relative;border-radius:4px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:3px}.best .bar i{background:var(--hot)}
+small,.note{font-size:14px;color:var(--soft)}
+.charts{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:18px 0}
+table{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed;margin-top:8px}
+th{font-size:14px;font-weight:600}th:first-child{width:44px;text-align:left}
+td{padding:0}td button{width:100%;min-height:34px;padding:0;border-radius:4px;font-size:15px;position:relative}
+td button[aria-pressed=true]{outline:3px solid #fff;outline-offset:1px;z-index:1}
+td .er::after{content:"";position:absolute;right:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#e4002b;border:1px solid #fff}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-weight:600}.key b{display:inline-block;width:26px;text-align:center;border-radius:4px;margin-right:6px}
+.dock{position:sticky;bottom:8px;box-shadow:0 0 0 2px #a3476a;gap:7px;padding:12px 16px;z-index:3}
+.dock .ev{line-height:1.2}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px 32px;padding:0;margin:16px 0 0;list-style:none}
+.rules b{display:block;font-size:18px;color:var(--hot)}
+.sec{margin-top:44px}
+.bars{display:grid;gap:6px;margin-top:14px}
+.bars div{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;font-weight:600}
+.bars i{display:block;font-style:normal;background:#c9446c;border-radius:4px;padding:3px 8px;font-size:15px;white-space:nowrap}.bars .hi{background:var(--hot);color:#22030f}
+.half{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin-top:20px}
+.big{font:400 clamp(44px,9vw,72px)/1 "Yeseva One",Georgia,serif;color:var(--hot)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.three label,.set label{font-weight:600;font-size:15px;display:grid;gap:4px;align-content:end}
+dialog{background:var(--deep);color:var(--ink);border:2px solid #a3476a;border-radius:18px;width:min(520px,calc(100vw - 24px));padding:20px;max-height:90vh;overflow:auto}
+dialog::backdrop{background:#1a020bcc}.set{display:grid;gap:12px}.set select{background:var(--bg)}
+a{color:var(--hot)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){main{padding-top:12px}.felt{padding:8px 4px 14px;border-width:7px;border-radius:20px 20px 60px 60px}}
+</style></head><body>
+<header><div class="top"><h1>Entraîneur de blackjack</h1><button id="openRules" style="background:var(--bg)">Règles</button></div>
+<nav aria-label="Vues"><a href="#table">Table</a><a href="#exercice">Exercice</a><a href="#tableau">Tableau</a><a href="#chances">Chances</a></nav></header>
+<main>
+<section id="v-table"><div class="info" id="info"></div><div class="duo"><div><div class="felt" id="felt"></div><div class="acts" id="acts"></div></div><aside class="panel" id="coach" aria-live="polite"></aside></div></section>
+
+<section id="v-exercice" hidden><div class="info" id="qinfo"></div><div class="duo"><div><div class="felt" id="qfelt"></div><div class="acts" id="qacts"></div></div>
+<div style="display:grid;gap:18px"><aside class="panel" id="qcoach" aria-live="polite"></aside>
+<label style="font-weight:600">Mains à travailler<select id="filter"><option value="">Toutes</option><option value="H">Mains dures (sans as à 11)</option><option value="S">Mains souples (as à 11)</option><option value="P">Paires</option><option value="E">Mes erreurs seulement</option></select></label>
+<button id="wipe">Effacer ma progression</button></div></div></section>
+
+<section id="v-tableau" hidden><h2>Que faire avec chaque main</h2><p style="margin-top:8px">Ta main à gauche, la carte visible du croupier en haut. Touche une case pour voir ce que vaut chaque choix.</p>
+<div class="key" id="key"></div><div class="charts" id="charts"></div><aside class="panel dock" id="cell" aria-live="polite"></aside>
+<div class="sec"><h2>À mémoriser en premier</h2><ul class="rules" id="gold"></ul></div></section>
+
+<section id="v-chances" hidden><h2>Ce que le casino te prend</h2>
+<div class="half"><div><div class="big" id="edge"></div><p>de chaque mise, en moyenne, même en jouant parfaitement avec les règles choisies. La stratégie de base réduit les pertes, elle ne les supprime pas : sur la durée, le casino gagne.</p><p class="note" id="edgeN" style="margin-top:10px"></p></div>
+<div class="panel"><h3>Simule ta soirée</h3><div class="three"><label>Mise (€)<input id="sm" type="number" min="1" value="10" inputmode="numeric"></label><label>Mains par heure<input id="sh" type="number" min="1" value="60" inputmode="numeric"></label><label>Heures<input id="sd" type="number" min="0.5" step="0.5" value="3" inputmode="decimal"></label></div><div id="sim" style="display:grid;gap:8px"></div></div></div>
+<div class="half sec"><div><h2>Le croupier saute</h2><p>Probabilité qu'il dépasse 21, selon sa carte visible. De 2 à 6, il est en difficulté : c'est là que tu doubles et sépares.</p><div class="bars" id="db"></div></div>
+<div><h2>Tu sautes en tirant</h2><p>Probabilité de dépasser 21 avec une carte de plus, selon ton total sans as compté 11.</p><div class="bars" id="pb"></div></div></div>
+<div class="sec"><h2>Avant d'aller au casino</h2><ul class="rules"><li><b>Choisis la bonne table</b>Blackjack payé 3 pour 2. À 6 pour 5, l'avantage du casino augmente d'environ 1,4 point.</li><li><b>Fixe ta perte maximale</b>Emporte seulement cette somme, en la considérant comme le prix de la soirée.</li><li><b>Ne monte pas pour te refaire</b>Doubler après chaque perte ne change pas l'avantage du casino. Tu risques juste de tout perdre plus vite.</li><li><b>Si le jeu te pèse</b>Joueurs Info Service, en France : 09&nbsp;74&nbsp;75&nbsp;13&nbsp;13, appel non surtaxé, tous les jours de 8&nbsp;h à 2&nbsp;h.</li></ul></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><form method="dialog" class="set"><h3 id="dt">Règles de ta table</h3><p class="note">Elles changent d'un casino à l'autre : lis le tapis ou demande au croupier. Le coach et le tableau se recalculent. Tout changement lance une nouvelle main.</p>
+<label>Carte cachée du croupier<select id="r-peek"><option value="0">Il n'en a pas (Europe)</option><option value="1">Il vérifie s'il a blackjack (États-Unis)</option></select></label>
+<label>Croupier avec 17 souple (as + 6)<select id="r-h17"><option value="0">Il reste</option><option value="1">Il tire</option></select></label>
+<label>Doubler<select id="r-dbl"><option value="2">Sur toutes les mains de deux cartes</option><option value="1">Seulement sur 9, 10 ou 11</option></select></label>
+<label>Doubler après une séparation<select id="r-das"><option value="1">Autorisé</option><option value="0">Interdit</option></select></label>
+<label>Abandonner (récupérer la moitié)<select id="r-sur"><option value="0">Non proposé</option><option value="1">Proposé</option></select></label>
+<label>Blackjack payé<select id="r-bj"><option value="1.5">3 pour 2</option><option value="1.2">6 pour 5</option></select></label>
+<button class="go">Fermer</button></form></dialog>
+<script>
+{
+const DATA=/*DATA*/;
+const $=i=>document.getElementById(i),NAMES={T:'Tirer',R:'Rester',D:'Doubler',S:'Séparer',A:'Abandonner'},IDX={R:0,T:1,D:2};
+const KEY='bj-entraineur-1',DEF={rules:{peek:0,h17:0,dbl:2,das:1,sur:0,bj:1.5},bank:1000,bet:10,err:{},seen:{},q:{n:0,ok:0,run:0,top:0},g:{n:0,ok:0,rounds:0,lost:0},filter:''};
+let st=structuredClone(DEF);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)st={...st,...s,rules:{...DEF.rules,...s.rules}}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const R=()=>st.rules,V=()=>DATA[(R().h17?'H':'S')+(R().peek?'U':'E')];
+const val=r=>r==1?11:Math.min(r,10),col=r=>Math.min(r,10)-1,upN=u=>u==0?'as':String(u+1),pct=x=>Math.round(x*100)+' %';
+const eur=x=>(Math.round(x*100)/100).toLocaleString('fr-FR')+' €',sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('fr-FR');
+function tot(c){let t=0,a=0;for(const x of c){t+=Math.min(x.r,10);if(x.r==1)a=1}const s=a&&t<=11;return{t:s?t+10:t,s:!!s}}
+const isBJ=c=>c.length==2&&tot(c).t==21;
+const norm=k=>k[0]=='H'?'H'+(+k.slice(1)<8?8:+k.slice(1)>18?18:+k.slice(1)):k;
+
+// Espérance de chaque action permise
+function evs(tk,pk,u,al){const T=V().ev,o={},b=T[tk][u];for(const a of al)
+  if(a=='S')o.S=T[pk][u][R().das?R().dbl:0];
+  else if(a=='A'){const p=R().peek?0:V().dist[u][5];o.A=-.5*(1-p)-p}
+  else o[a]=b[IDX[a]];
+  return o}
+const top1=o=>Object.keys(o).reduce((a,b)=>o[b]>o[a]?b:a);
+const canD=(t,s)=>R().dbl==2||(!s&&t>=9&&t<=11);
+function first(tk,pk){const t=+tk.slice(1),a=['T','R'];if(canD(t,tk[0]=='S'))a.push('D');if(pk)a.push('S');if(R().sur)a.push('A');return a}
+const pairTot=p=>p==11?'S12':'H'+2*p;
+function cellEv(k,u){return k[0]=='P'?evs(pairTot(+k.slice(1)),k,u,first(pairTot(+k.slice(1)),k)):evs(k,null,u,first(k))}
+
+const bustP=t=>{let n=0;for(let r=1;r<=13;r++)if(t+Math.min(r,10)>21)n++;return n/13};
+function why(d){const t=+d.tk.slice(1),s=d.tk[0]=='S',u=upN(d.u),x=pct(V().dist[d.u][6]),y=pct(bustP(t)),de=d.u?`un ${u}`:'un as',b=d.best;
+  if(b=='A')return `Même bien jouée, cette main perd en moyenne plus de la moitié de la mise. Abandonner limite la perte.`;
+  if(b=='S'){if(d.pk=='P11')return `Ensemble, tes as ne font que 12. Séparés, ils donnent deux mains qui partent de 11.`;if(d.pk=='P8')return `16 est la pire main du jeu. Deux mains qui partent de 8 s'en sortent mieux.`;
+    return `Deux mains qui partent de ${d.pk.slice(1)} valent mieux qu'un total de ${t}. Avec ${de}, le croupier saute ${x} du temps.`}
+  if(b=='D')return `Tu es favori, donc tu mises plus. Avec ${de}, le croupier saute ${x} du temps${!s&&t>=10?', et un 10 te donnerait '+(t+10):''}.`;
+  if(b=='R'){if(s||t>=19)return `${t} est déjà un bon total. Une carte de plus le ferait plus souvent baisser que monter.`.replace('le ferait plus souvent baisser que monter',s?'aurait plus de chances de l\'abîmer que de l\'améliorer':`te ferait sauter ${y} du temps`);
+    if(t>=17)return `En tirant, tu sauterais ${y} du temps. ${t==17?'17 est un total faible, mais rester':'Rester'} perd moins.`;
+    return `Avec ${de}, le croupier saute ${x} du temps. Toi, tu sauterais ${y} du temps en tirant : laisse-lui le risque.`}
+  if(s)return `Tu ne peux pas sauter : l'as passe à 1 si besoin. ${t} est trop faible contre ${de}, une carte gratuite vaut mieux.`;
+  if(t<=11)return `Aucune carte ne peut te faire sauter, donc tire. ${d.o.D!==undefined&&t>=9?`Contre ${de}, doubler rapporterait moins ou coûterait plus.`:''}`;
+  return `En restant à ${t}, tu ne gagnes que si le croupier saute, soit ${x} du temps. Tirer te fait sauter ${y} du temps, mais perd moins au total.`}
+function bars(o,b){return Object.keys(o).sort((a,c)=>o[c]-o[a]).map(a=>{const v=o[a],w=Math.min(50,Math.abs(v)*50);return `<div class="ev ${a==b?'best':''}"><span>${NAMES[a]||a}</span><div class="bar"><i style="width:${w}%;left:${v<0?50-w:50}%"></i></div><em>${sg(+(v*100).toFixed(1))} €</em></div>`}).join('')}
+const cap='<small>Résultat moyen pour 100 € misés au départ</small>';
+function verdict(d){if(d.ins)return `<h3>${d.pick?'Erreur : refuse l\'assurance':'Bien vu : pas d\'assurance'}</h3><p>Elle ne paie que si le croupier a un 10 dessous, soit environ 31 % du temps. Il faudrait 33 % pour être à l'équilibre : tu perds en moyenne 7 € par tranche de 100 € assurés.</p>`;
+  const good=d.pick==d.best,g=(d.o[d.best]-d.o[d.pick])*100;
+  return `<h3>${good?'Bon choix : '+NAMES[d.best].toLowerCase():'Erreur : il fallait '+NAMES[d.best].toLowerCase()}</h3><small>${label(d)} contre ${d.u?upN(d.u):'un as'}</small><p>${why(d)}</p>${cap}<div>${bars(d.o,d.best)}</div>${good?'':`<p><b>Cette erreur coûte ${g<.1?'moins de 0,1':g.toFixed(1).replace('.',',')} € pour 100 € misés.</b>${g<1?' Les deux choix sont presque équivalents.':''}</p>`}`}
+function label(d){const t=+d.tk.slice(1);if(d.pk){const p=d.pk.slice(1);return p==11?'Paire d\'as':'Paire de '+p}return t+(d.tk[0]=='S'?' souple':'')}
+function judge(tk,pk,u,al,pick){const o=evs(tk,pk,u,al);const d={tk,pk,u,o,best:top1(o),pick};d.good=d.pick==d.best;return d}
+function learn(d,n){const k=norm(d.pk||d.tk)+'|'+d.u;st.err[k]=d.good?Math.max(0,(st.err[k]||0)-1):Math.min(4,(st.err[k]||0)+2);if(!st.err[k])delete st.err[k];if(d.good)st.seen[k]=1;else delete st.seen[k];n.n++;if(d.good)n.ok++}
+
+// Dessin
+const SU=['♠','♥','♦','♣'],RK={1:'A',11:'V',12:'D',13:'R'};let cid=1,shown=new Set();
+const mk=(r,s=Math.random()*4|0)=>({r,s,id:cid++});
+let stag=0;
+function card(c,back){const k=c.id+(back?'b':''),n=!shown.has(k);shown.add(k);const cls=n?' in':'',dl=n?` style="animation-delay:${stag++*130}ms"`:'';
+  if(back)return `<div class="card back${cls}"${dl} aria-label="Carte cachée"></div>`;
+  const f=RK[c.r]||c.r,s=SU[c.s]+'\uFE0E';return `<div class="card${c.s==1||c.s==2?' red':''}${cls}"${dl}><b>${f}<i>${s}</i></b><span>${s}</span></div>`}
+const arc=()=>`<svg class="arc" viewBox="0 0 600 84" aria-hidden="true"><path id="ap" d="M30 18Q300 92 570 18" fill="none"/><text text-anchor="middle"><textPath href="#ap" startOffset="50%">Blackjack paie ${R().bj==1.5?'3 pour 2':'6 pour 5'}</textPath></text></svg>`;
+const show=c=>{const x=tot(c);return isBJ(c)?'Blackjack':x.t+(x.s&&x.t<21?' souple':'')};
+const chipC=b=>b>=100?'#22030f':b>=50?'#b3260f':b>=25?'#1d6b8c':'#8a3b9c';
+
+// Table
+let G={phase:'bet',dealer:[],hands:[],i:0,ins:0},shoe=[];
+function shuffle(){shoe=[];for(let d=0;d<6;d++)for(let s=0;s<4;s++)for(let r=1;r<=13;r++)shoe.push([r,s]);for(let i=311;i;i--){const j=Math.random()*(i+1)|0;[shoe[i],shoe[j]]=[shoe[j],shoe[i]]}}
+const draw=()=>{if(!shoe.length)shuffle();return mk(...shoe.pop())};
+const staked=()=>G.phase=='end'||G.phase=='bet'?0:G.hands.reduce((a,h)=>a+h.bet,0)+G.ins,free=()=>st.bank-staked();
+function deal(){if(st.bank<st.bet)return;shown.clear();if(shoe.length<78)shuffle();const a=draw(),b=draw(),c=draw();G={phase:'play',dealer:[b],hands:[{c:[a,c],bet:st.bet}],i:0,ins:0,fb:null,hint:0};if(R().peek)G.dealer.push(draw());
+  if(b.r==1)G.phase='ins';else open();render()}
+function open(){G.phase='play';if((R().peek&&isBJ(G.dealer))||isBJ(G.hands[0].c))finish();else step()}
+function insure(y){G.fb={ins:1,pick:y,good:!y};st.g.n++;if(!y)st.g.ok++;else{G.ins=Math.min(G.hands[0].bet/2,free());st.g.lost+=G.ins*.074/G.hands[0].bet}open();render()}
+function allowed(h){const x=tot(h.c),al=['T','R'];if(h.c.length==2){if(free()>=h.bet&&canD(x.t,x.s)&&(!h.sp||R().das))al.push('D');if(free()>=h.bet&&G.hands.length<4&&!h.ace&&val(h.c[0].r)==val(h.c[1].r))al.push('S');if(R().sur&&!h.sp)al.push('A')}return al}
+function situ(h){const x=tot(h.c),al=allowed(h);return[(x.s?'S':'H')+x.t,al.includes('S')?'P'+val(h.c[0].r):null,col(G.dealer[0].r),al]}
+function act(a){if(G.phase!='play')return;const h=G.hands[G.i],s=situ(h);if(!s[3].includes(a))return;
+  const d=judge(...s,a);if(!G.hint)learn(d,st.g);if(!d.good)st.g.lost+=d.o[d.best]-d.o[a];G.fb=d;G.hint=0;
+  if(a=='T')h.c.push(draw());
+  if(a=='R')h.done=1;
+  if(a=='A')h.done=h.sur=1;
+  if(a=='D'){h.bet*=2;h.dbl=1;h.c.push(draw());h.done=1}
+  if(a=='S'){const ace=h.c[0].r==1,n={c:[h.c.pop(),draw()],bet:h.bet,sp:1,ace,done:ace};h.c.push(draw());h.sp=1;h.ace=ace;h.done=ace;G.hands.splice(G.i+1,0,n)}
+  step();render()}
+function step(){while(G.i<G.hands.length&&(G.hands[G.i].done||tot(G.hands[G.i].c).t>=21))G.i++;if(G.i>=G.hands.length)finish()}
+function finish(){const D=G.dealer,H=G.hands,alive=H.filter(h=>!h.sur&&tot(h.c).t<=21),nat=h=>!h.sp&&isBJ(h.c);
+  if(D.length<2&&(alive.length||G.ins||H.some(h=>h.sur)))D.push(draw());
+  if(alive.some(h=>!nat(h)))for(;;){const x=tot(D);if(x.t>17||(x.t==17&&!(x.s&&R().h17)))break;D.push(draw())}
+  const db=isBJ(D),dt=tot(D).t;let net=G.ins?(db?2*G.ins:-G.ins):0;
+  for(const h of H){const t=tot(h.c).t;let m;
+    if(nat(h))m=db?0:R().bj;else if(t>21)m=-1;else if(db)m=-1;else if(h.sur)m=-.5;else m=dt>21||t>dt?1:t==dt?0:-1;
+    h.net=m*h.bet;h.res=h.sur&&!db?'Abandon':t>21?'Sauté':m>1?'Blackjack !':m>0?'Gagné':m<0?'Perdu':'Égalité';net+=h.net}
+  G.phase='end';G.open=1;G.net=net;st.bank=Math.round((st.bank+net)*100)/100;st.g.rounds++;save()}
+const btn=(a,x='')=>`<button class="${a}" data-a="${a}" ${x}>${NAMES[a]}</button>`;
+function render(){stag=0;const D=G.dealer,H=G.hands,ph=G.phase,hid=R().peek&&ph!='end';
+  $('info').innerHTML=`<span>Jetons fictifs <b>${eur(free())}</b></span><span>Bonnes décisions <b>${st.g.n?Math.round(100*st.g.ok/st.g.n)+' %':'–'}</b></span><span>Mains jouées <b>${st.g.rounds}</b></span>`;
+  $('felt').classList.toggle('many',H.length>1);
+  const dc=`<div class="cards">${D.map((c,i)=>card(c,i==1&&hid)).join('')}</div>`;
+  $('felt').innerHTML=(D.length?`<div class="lab">Croupier <strong>${show(hid?D.slice(0,1):D)}</strong></div>${dc}`:`<div class="lab">Croupier</div><div class="cards duoc">${card({id:'x'},1)}</div>`)+arc()+
+  (H.length?`<div class="row">${H.map((h,i)=>`<div class="hand ${ph=='play'&&i==G.i?'on':''}"><div class="cards">${h.c.map(c=>card(c)).join('')}</div><div class="lab"><strong>${show(h.c).replace('Blackjack',h.sp?'21':'Blackjack')}</strong></div><span class="chip" style="--c:${chipC(h.bet)}">${h.bet}</span>${ph=='end'?`<div class="res" style="animation-delay:${stag*130}ms">${h.res} ${h.net?sg(h.net)+' €':''}</div>`:''}</div>`).join('')}</div>`:`<div class="row"><div class="hand"><span class="chip" style="width:72px;height:72px;font-size:19px;--c:${chipC(st.bet)}">${st.bet}</span><div class="lab">Ta mise</div></div></div>`);
+  let a;
+  if(ph=='ins')a=`<p class="wide">Le croupier montre un as. Veux-tu l'assurance ?</p><button data-ins="0">Non</button><button data-ins="1">Oui, ${eur(G.hands[0].bet/2)}</button>`;
+  else if(ph=='play'){const al=allowed(H[G.i]);a=['T','R','D','S'].concat(R().sur?['A']:[]).map(x=>btn(x,al.includes(x)?'':'disabled')).join('')+`<button class="wide" data-hint>Voir l'indice</button>`}
+  else a=st.bank<5?`<button class="go wide" data-refill>Reprendre avec 1 000 € fictifs</button>`:`<div class="bets">${[5,10,25,50,100].map(b=>`<button class="chip" data-bet="${b}" aria-label="Miser ${b} euros" aria-pressed="${b==st.bet}" style="--c:${chipC(b)}" ${b>st.bank?'disabled':''}>${b}</button>`).join('')}</div><button class="go wide" data-deal ${st.bank<st.bet?'disabled':''}>${ph=='end'?'Main suivante':'Distribuer'}</button>`;
+  $('acts').innerHTML=a;
+  let c='';
+  if(ph=='play'&&G.hint){const s=situ(H[G.i]),d=judge(...s,'R');c=`<h3>Indice : ${NAMES[d.best].toLowerCase()}</h3><p>${why(d)}</p>${cap}<div>${bars(d.o,d.best)}</div><small>Cette décision ne comptera pas dans ton score.</small>`}
+  else if(G.fb)c=verdict(G.fb);
+  else c=ph=='end'?`<h3>Main sans décision</h3><p>Rien à choisir cette fois : le blackjack a réglé la main.</p>`:`<h3>Le coach regarde ta main</h3><p>Joue comme au casino. Après chaque choix, je te dis s'il était bon, pourquoi, et combien coûte l'erreur.</p><p class="note">Au clavier : T, R, D, S, A, puis Entrée pour la main suivante.</p>`;
+  if(ph=='end')c=`<p class="res" style="animation-delay:${stag*130}ms">Main terminée : ${G.net?sg(G.net)+' €':'0 €'}</p>`+c;
+  $('coach').innerHTML=c;save()}
+
+// Exercice
+let Q=null;
+const HR=[8,9,10,11,12,13,14,15,16,17,18].map(t=>'H'+t),SR=[13,14,15,16,17,18,19,20].map(t=>'S'+t),PR=[2,3,4,5,6,7,8,9,10,11].map(t=>'P'+t);
+const W={H8:.4,H17:.4,H18:.15,S19:.4,S20:.2,P10:.5};
+function ask(){const f=st.filter,last=Q&&Q.k+Q.u;let L=[];for(const k of[...HR,...SR,...PR])for(let u=0;u<10;u++){const e=st.err[k+'|'+u]||0;if(f=='E'?!e:f&&k[0]!=f)continue;L.push([k,u,(W[k]||1)*(1+3*e)*(u==9?1.6:1)])}
+  if(L.length>1)L=L.filter(x=>x[0]+x[1]!=last);
+  if(!L.length){Q={none:1};return rq()}
+  let z=Math.random()*L.reduce((a,x)=>a+x[2],0),i=0;while(i<L.length-1&&(z-=L[i][2])>0)i++;const[k,u]=L[i];let t=+k.slice(1),c;
+  const face=v=>v==11?1:v==10?10+(Math.random()*4|0):v;
+  if(k[0]=='P')c=[t,t];else if(k[0]=='S')c=[11,t-11];
+  else{if(k=='H8')t=5+(Math.random()*4|0);if(k=='H18')t=18+(Math.random()*2|0);const o=[];for(let a=2;a<=10;a++)if(t-a>a&&t-a<=10)o.push([a,t-a]);c=o[Math.random()*o.length|0]}
+  if(Math.random()<.5)c.reverse();
+  Q={k,u,tk:k[0]=='P'?pairTot(t):k[0]+t,pk:k[0]=='P'?k:null,c:c.map(v=>mk(face(v))),up:mk(face(u?u+1:11)),fb:null};rq()}
+function answer(a){if(!Q||Q.none||Q.fb)return;const al=first(Q.tk,Q.pk);if(!al.includes(a))return;const d=judge(Q.tk,Q.pk,Q.u,al,a);Q.fb=d;learn(d,st.q);st.q.run=d.good?st.q.run+1:0;st.q.top=Math.max(st.q.top,st.q.run);save();rq()}
+function rq(){stag=0;const q=st.q,known=Object.keys(st.seen).length;
+  $('qinfo').innerHTML=`<span>Série <b>${q.run}</b> (record ${q.top})</span><span>Justesse <b>${q.n?Math.round(100*q.ok/q.n)+' %':'–'}</b></span><span>Cases réussies <b>${known}/290</b></span>`;
+  if(Q.none){$('qfelt').innerHTML='<div style="padding:60px 16px"><h3>Aucune erreur à revoir</h3><p style="margin:10px auto">Choisis un autre type de main pour continuer.</p></div>';$('qacts').innerHTML='';$('qcoach').innerHTML='<p>Les cases ratées reviennent ici jusqu\'à ce que tu les réussisses deux fois de suite.</p>';return}
+  $('qfelt').innerHTML=`<div class="lab">Croupier</div><div class="cards duoc">${card(Q.up)}</div><div style="height:26px"></div><div class="cards duoc">${Q.c.map(c=>card(c)).join('')}</div><div class="lab">Ta main <strong>${show(Q.c)}</strong></div>`;
+  const al=first(Q.tk,Q.pk);
+  $('qacts').innerHTML=Q.fb?'<button class="go wide" data-next>Main suivante</button>':['T','R','D','S'].concat(R().sur?['A']:[]).map(x=>btn(x,al.includes(x)?'':'disabled')).join('');
+  $('qcoach').innerHTML=Q.fb?verdict(Q.fb):'<h3>Que fais-tu ?</h3><p>Réponds avant de chercher longtemps : au casino, le geste doit venir tout seul. Les cases ratées reviennent plus souvent.</p>'}
+
+// Tableau
+let sel=['H16',9];const CO=[1,2,3,4,5,6,7,8,9,0];
+function chart(){const lb=k=>{const t=+k.slice(1);return k[0]=='P'?(t==11?'A-A':t+'-'+t):k[0]=='S'?'A-'+(t-11):t==8?'8 et −':t==18?'18 et +':t};
+  $('key').innerHTML=['T','R','D','S'].concat(R().sur?['A']:[]).map(a=>`<span><b class="${a}">${a}</b>${NAMES[a]}</span>`).join('')+'<span class="note">Point rouge : case à revoir</span>';
+  $('charts').innerHTML=[['Mains dures',HR],['Mains souples',SR],['Paires',PR]].map(([n,L])=>`<div><h3>${n}</h3><table><thead><tr><th></th>${CO.map(u=>`<th>${u?u+1:'A'}</th>`).join('')}</tr></thead><tbody>${L.map(k=>`<tr><th>${lb(k)}</th>${CO.map(u=>{const b=top1(cellEv(k,u));return `<td><button class="${b}${st.err[k+'|'+u]?' er':''}" data-k="${k}" data-u="${u}" aria-pressed="${k==sel[0]&&u==sel[1]}" aria-label="${lb(k)} contre ${upN(u)} : ${NAMES[b]}">${b}</button></td>`}).join('')}</tr>`).join('')}</tbody></table></div>`).join('');cell()}
+function cell(){const[k,u]=sel,o=cellEv(k,u),b=top1(o),d={tk:k[0]=='P'?pairTot(+k.slice(1)):k,pk:k[0]=='P'?k:null,u};let e='';
+  if(b=='D'){const p={...o};delete p.D;delete p.A;e=` Avec trois cartes ou plus : ${NAMES[top1(p)].toLowerCase()}.`}
+  $('cell').innerHTML=`<div><b>${label(d)} contre ${u?upN(u):'un as'} : ${NAMES[b].toLowerCase()}.</b>${e}</div><div>${bars(o,b)}</div>${cap}`}
+function gold(){$('gold').innerHTML=[['17 dur ou plus : reste','Quelle que soit la carte du croupier.'],['13 à 16 dur : regarde sa carte','Reste contre 2 à 6, tire contre 7 ou plus.'],['12 dur : reste contre 4, 5, 6','Tire contre tout le reste.'],['10 et 11 : double contre 2 à 9','C\'est là que tu gagnes le plus.'],['17 souple ou moins : ne reste jamais','Tu ne peux pas sauter, améliore ta main.'],['18 souple : ce n\'est pas toujours assez','Tire contre 9, 10 et as.'],['As et 8 : sépare contre 2 à 9',R().peek?'Avec tes règles, sépare aussi contre 10 et as, sauf si le tableau dit d\'abandonner.':'Sans carte cachée, tire avec 8-8 contre 10 et as. Sépare les as contre 10, tire contre un as.'],['5-5 et 10-10 : ne sépare jamais','Joue 5-5 comme un 10, et garde ton 20.'],['Assurance : toujours non','Même quand tu as un blackjack.']].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')+(R().sur?'<li><b>Abandon proposé</b>Il passe avant ces règles : suis les cases A du tableau.</li>':'')}
+
+// Chances
+function edge(){const B=[24,24,24,24,24,24,24,24,24,96];let E=0;for(let u=0;u<10;u++){const s=B.slice(),pu=s[u]/312;s[u]--;const p=DATA[(R().h17?'H':'S')+'E'].dist[u][5];
+  for(let i=0;i<10;i++)for(let j=i;j<10;j++){const w=pu*(i==j?s[i]*(s[i]-1):2*s[i]*s[j])/(311*310);
+    if(i==0&&j==9){E+=w*R().bj*(1-(u==9?23/309:u==0?95/309:0));continue}
+    const a=i==0,t=a?(j==0?12:j+12):i+j+2,k=i==j?'P'+(a?11:i+1):(a?'S':'H')+t,o=cellEv(k,u),v=o[top1(o)];E+=w*(R().peek?(1-p)*v-p:v)}}return-E}
+const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
+function chances(){const e=edge(),f=x=>x.toFixed(2).replace('.',',')+' %';$('edge').textContent=f(e*100);
+  $('edgeN').textContent='Calculé pour un sabot de 6 jeux, avec une seule séparation par main.';
+  const m=Math.max(0,+$('sm').value||0),n=Math.max(0,(+$('sh').value||0)*(+$('sd').value||0));
+  const line=(t,x)=>{const mu=-x*m*n,sd=1.15*m*Math.sqrt(n);return `<p><b>${t}</b><br>Perte moyenne : <b style="color:var(--hot)">${eur(Math.round(mu*-1))}</b>. ${sd?`Deux soirées sur trois finissent entre ${sg(Math.round(mu-sd))} € et ${sg(Math.round(mu+sd))} €. Tu repars gagnant environ ${Math.round(phi(mu/sd)*100)} fois sur 100.`:''}</p>`};
+  $('sim').innerHTML=line(`Stratégie parfaite, ${Math.round(n)} mains`,e)+(st.g.rounds>=20?line('Avec tes erreurs à la table',e+st.g.lost/st.g.rounds):`<p class="note">Joue ${20-st.g.rounds} ${st.g.rounds==19?'main':'mains'} de plus à la table pour voir aussi le coût de tes propres erreurs.</p>`)+'<small>Estimation, sans tenir compte du risque de vider ta réserve avant la fin.</small>';
+  const d=V().dist;$('db').innerHTML=CO.map(u=>`<div><span>${u?u+1:'As'}</span><i class="${u&&u<6?'hi':''}" style="width:${Math.max(16,d[u][6]*200)}%">${pct(d[u][6])}</i></div>`).join('');
+  $('pb').innerHTML=[12,13,14,15,16,17,18,19,20].map(t=>`<div><span>${t}</span><i style="width:${bustP(t)*100}%">${pct(bustP(t))}</i></div>`).join('')}
+
+// Navigation et événements
+const VW=['table','exercice','tableau','chances'];let view='table';
+function go(){const h=location.hash.slice(1);view=VW.includes(h)?h:'table';for(const v of VW)$('v-'+v).hidden=v!=view;document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(view=='table')render();if(view=='exercice')Q?rq():ask();if(view=='tableau'){chart();gold()}if(view=='chances')chances()}
+addEventListener('hashchange',()=>{go();scrollTo(0,0)});
+$('acts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.a)act(d.a);else if(d.ins)insure(+d.ins);else if('hint'in d){G.hint=1;render()}else if(d.bet){st.bet=+d.bet;render()}else if('deal'in d)deal();else if('refill'in d){st.bank=1000;render()}};
+$('qacts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a)answer(b.dataset.a);else ask()};
+$('charts').onclick=e=>{const b=e.target.closest('td button');if(!b)return;document.querySelector('#charts [aria-pressed=true]')?.setAttribute('aria-pressed','false');b.setAttribute('aria-pressed','true');sel=[b.dataset.k,+b.dataset.u];cell()};
+$('filter').value=st.filter;$('filter').onchange=e=>{st.filter=e.target.value;save();ask()};
+let armed=0;$('wipe').onclick=e=>{if(!armed){armed=1;e.target.textContent='Toucher encore pour tout effacer';setTimeout(()=>{armed=0;e.target.textContent='Effacer ma progression'},4000);return}armed=0;const{rules,filter,bet}=st;st={...structuredClone(DEF),rules,filter,bet};save();e.target.textContent='Effacer ma progression';ask()};
+for(const k in DEF.rules){const s=$('r-'+k);s.value=String(R()[k]);s.onchange=()=>{R()[k]=+s.value;G={phase:'bet',dealer:[],hands:[],i:0,ins:0};Q=null;save();go()}}
+$('openRules').onclick=()=>$('dlg').showModal();
+for(const i of['sm','sh','sd'])$(i).oninput=chances;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||$('dlg').open||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toUpperCase();
+  if(NAMES[k]){if(view=='table')act(k);if(view=='exercice')answer(k)}
+  else if(k=='ENTER'&&!/BUTTON|A/.test(e.target.tagName)){document.querySelector(view=='table'?'#acts [data-deal]':view=='exercice'?'#qacts [data-next]':'#none')?.click()}});
+const start=d=>{if(d&&d.G){G=d.G;shoe=d.shoe||[];Q=d.Q;sel=d.sel||sel;cid=d.cid||9999;d.sim?.forEach((v,i)=>$(['sm','sh','sd'][i]).value=v)}go()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({G,shoe,Q,sel,cid,sim:['sm','sh','sd'].map(i=>$(i).value)}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+if(location.protocol=='file:')window.TEST={DATA,edge,cellEv,top1,HR,SR,PR,bot(n){let net=0;for(let i=0;i<n;i++){shown.clear();st.bank=1e6;st.bet=10;const b=st.bank;deal();if(G.phase=='ins')insure(0);while(G.phase=='play'){const s=situ(G.hands[G.i]);act(judge(...s,'R').best)}net+=st.bank-b}return net/n/10},st:()=>st}
+}
+</script></body></html>
